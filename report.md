@@ -2,8 +2,8 @@
 
 Работа на 8 баллов.
 
-## 4. Готовый сервер
-Запустил сервер в папке `starter` командой `.venv/bin/python server.py --host 127.0.0.1 --port 8000`. Запросы отправлял из второй вкладки.
+## 4. Проверка готового сервера
+Запустил сервер в папке `starter` командой `.venv/bin/python server.py --host 127.0.0.1 --port 8000`. Запросы отправил из второй вкладки терминала.
 
 ```bash
 curl -i http://127.0.0.1:8000/mcp -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' \
@@ -18,11 +18,11 @@ curl -i http://127.0.0.1:8000/mcp -H 'Content-Type: application/json' -H 'Accept
 
 - `initialize` — `200 OK`, сервер согласовал версию `2025-11-25`.
 - `notifications/initialized` — `202 Accepted`, тело пустое, `content-length: 0`.
-- `tools/list` — `200 OK`, в списке был `ping`. У него в `inputSchema` поле `properties` пустое.
-- `tools/call` — передал `"arguments":{}` и получил `200 OK`, `pong` и `"isError":false`.
+- `tools/list` — `200 OK`, в списке появился `ping`. Поле `properties` в его `inputSchema` было пустым, поэтому для вызова я передал пустой объект.
+- `tools/call` — `200 OK`, результат `pong`, `"isError":false`.
 
 ## 6. Поиск аудитории
-В [tools.py](starter/tools.py) добавил цикл по расписанию. Если идентификатор совпал, возвращаю аудиторию. Если прошёл весь список и ничего не нашёл, возвращаю «Клуб не найден». Подключил поиск рядом с `ping` в [server.py](starter/server.py).
+В [tools.py](starter/tools.py) добавил поиск по расписанию. При точном совпадении идентификатора функция возвращает аудиторию. Если совпадений нет, она возвращает «Клуб не найден». В [server.py](starter/server.py) зарегистрировал `lookup_club_room` рядом с `ping`.
 
 Запустил тесты командой `.venv/bin/python -m unittest discover -s tests -v`.
 
@@ -35,7 +35,7 @@ Ran 4 tests in 0.003s
 OK
 ```
 
-После перезапуска `tools/list` показал `ping` и `lookup_club_room`. В схеме поиска `club_id` указан как обязательная строка.
+После перезапуска `tools/list` показал `ping` и `lookup_club_room`. В схеме поиска `club_id` — обязательный параметр типа `string`.
 
 ```bash
 curl -i http://127.0.0.1:8000/mcp -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' -H 'MCP-Protocol-Version: 2025-11-25' \
@@ -44,25 +44,25 @@ curl -i http://127.0.0.1:8000/mcp -H 'Content-Type: application/json' -H 'Accept
   -d '{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"lookup_club_room","arguments":{"club_id":"ORBIT"}}}'
 ```
 
-На `orbit` сервер вернул `Б-204`, на `ORBIT` — «Клуб не найден». Оба запроса вернули `200 OK` и `"isError":false`.
+Для `orbit` сервер вернул `Б-204`, для `ORBIT` — «Клуб не найден». В обоих ответах статус `200 OK` и `"isError":false`.
 
 ## 8. Docker
 
-Сервер собрали и проверили на Mac. [Dockerfile](starter/Dockerfile) ставит библиотеки и копирует файлы сервера и расписание. На Mac порт 8000 уже был занят, поэтому использовали 18080. В контейнере сервер слушал порт 8000.
+[Dockerfile](starter/Dockerfile) устанавливает зависимости и копирует файлы сервера и расписание. Сервер в контейнере слушал порт 8000. На Mac этот порт был занят, поэтому для запросов использовался адрес `127.0.0.1:18080`.
 
 ```bash
 docker build -t hw5-mcp .
 docker run --rm -d --name hw5-mcp-check -p 127.0.0.1:18080:8000 hw5-mcp
 ```
 
-В том же сеансе проверили контейнер через `docker ps --filter name=hw5-mcp-check`.
+Вывод `docker ps --filter name=hw5-mcp-check` из того же сеанса.
 
 ```text
 CONTAINER ID   IMAGE     COMMAND                  CREATED          STATUS          PORTS                       NAMES
 6470771f01c2   hw5-mcp   "python server.py --…"   12 seconds ago   Up 12 seconds   127.0.0.1:18080->8000/tcp   hw5-mcp-check
 ```
 
-Потом отправили запросы на `http://127.0.0.1:18080/mcp`. Ниже основные поля из ответов.
+Результаты запросов к `http://127.0.0.1:18080/mcp`.
 
 ```text
 initialize: 200 OK, protocolVersion = 2025-11-25
